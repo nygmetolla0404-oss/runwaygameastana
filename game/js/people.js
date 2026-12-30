@@ -3,16 +3,18 @@ import { THREE, U, rnd, R, clamp, lerp, smooth, tileNoise, pixels, canvas, tex, 
 const V3 = THREE.Vector3, Q = THREE.Quaternion, X = new V3(1, 0, 0);
 export const FP = [-.8, .4, .9, -.8];
 export const A = { g: {}, t: {} };
-const MESH = ['tee', 'puffer', 'hoodie', 'coat', 'tee_print', 'hoodie_print', 'pants', 'hero_skin', 'old_skin', 'z1_skin', 'z2_skin', 'z3_skin', 'sneak', 'boot', 'sole', 'handL', 'handR', 'handloL', 'handloR', 'dog'];
+const MESH = ['h_skin', 'h_eyes', 'h_lash', 'h_tee', 'h_tee_print', 'h_knit', 'h_henley', 'h_jacket', 'h_shirt', 'h_puffer', 'h_coat', 'h_hoodie', 'h_hoodie_print', 'h_jog', 'h_jeans', 'h_jeans2', 'h_cargo', 'h_shoe1', 'h_shoe2', 'h_shoe3', 'h_boot', 'h_hair1', 'h_hair4', 'h_hairL', 'puffer', 'hoodie', 'coat', 'pants', 'old_skin', 'z1_skin', 'z2_skin', 'z3_skin', 'boot', 'sole', 'handloL', 'handloR', 'dog'];
 
 export async function loadPeople(tick) {
   const w = p => p.then(v => (tick(), v));
-  const HD = ['hero', 'old', 'z1', 'z2', 'z3'];
+  const HD = ['old', 'z1', 'z2', 'z3'], TX = [...'suit6 suit6_n suit5 suit5_n suit1 suit1_n knit knit_n henley henley_n jog cargo cargo_n shoe1 shoe1_n sneak shoe3 jog_n boot boot_n eye'.split(' ').map(n => ['t_' + n + '.jpg', !n.endsWith('_n')]), ...'hair1 hair4 hairL lash'.split(' ').map(n => ['t_' + n + '.webp', true]), ['hf.jpg', true], ['hf_b.jpg', false], ['hb.jpg', true]];
+  const [righ, hh, tx] = await Promise.all([w(json('righ')), w(json('h_head')), Promise.all(TX.map(([n, c]) => w(img(n, c))))]); A.x = {}; TX.forEach(([n], i) => { A.x[n.split('.')[0].replace('t_', '')] = tx[i]; tx[i].wrapS = tx[i].wrapT = THREE.RepeatWrapping; });
+  { const [a, b, c, d] = hh.crop; for (const n of ['hf', 'hf_b']) { A.x[n].repeat.set(1 / (b - a), 1 / (d - c)); A.x[n].offset.set(-a / (b - a), -c / (d - c)); } } A.righ = righ; hh.p = hh.p.flat(); A.hero = headGrid(hh);
   const [rig, hs, fs, bs, ms] = await Promise.all([w(json('rig')), Promise.all(HD.map(n => w(json(n + '_head')))), Promise.all(HD.map(n => w(img(n + '_face.jpg', true)))), Promise.all(HD.map(n => w(img(n + '_bump.jpg')))), Promise.all(MESH.map(n => w(json(n))))]);
-  A.rig = rig; MESH.forEach((n, i) => A.g[n] = geoFrom(ms[i])); A.h = {}; HD.forEach((n, i) => { A.h[n] = { ...headGrid(hs[i]), map: fs[i], bmp: bs[i] }; for (const t of [fs[i], bs[i]]) t.wrapS = THREE.RepeatWrapping; }); A.hero = A.h.hero;
+  A.rig = rig; MESH.forEach((n, i) => { A.g[n] = geoFrom(ms[i]); if (n === 'h_skin') A.hs = { nh: ms[i].nh, hide: ms[i].hide }; }); A.h = {}; HD.forEach((n, i) => { A.h[n] = { ...headGrid(hs[i]), map: fs[i], bmp: bs[i] }; for (const t of [fs[i], bs[i]]) t.wrapS = THREE.RepeatWrapping; });
   makeTextures();
 }
-export const LOAD_STEPS = MESH.length + 16;
+export const LOAD_STEPS = MESH.length + 43;
 
 function headGrid(m) {
   const { nu, nv } = m, n = nu * nv, P = new Float32Array(n * 3), T = new Float32Array(n * 2), I = [];
@@ -84,16 +86,16 @@ export function hairGeo(style, count, hatY, h = A.hero) {
   const L = [], long = style === 'long', buzz = style === 'buzz', hawk = style === 'crest', photo = !long && !buzz && !hawk, thin = style === 'thin';
   const pickRoot = () => { for (let k = 0; k < 400; k++) { const v = R(0, h.nv * .74), u = R(0, h.nu - 1.01), a = at(h, u, v); if (rnd() > Math.sqrt(clamp((a.p.x ** 2 + (a.p.z + .012) ** 2) / .0052)) + .03) continue; if (a.h < R(-11, 11) || Math.abs(a.p.x) > .062 && ((a.p.y - .104) / .038) ** 2 + ((a.p.z + .022) / .027) ** 2 < 1) continue; if (hatY && a.p.y > hatY(a.p)) continue; return a; } return null; };
   const topOf = a => smooth(.22, .60, a.n.y), G = [];
-  if (photo) for (let i = 0; i < 2600 && G.length < 230; i++) { // ведущие пряди: остальные волосы собираются к ним
+  if (photo) for (let i = 0; i < 2600 && G.length < 170; i++) { // ведущие пряди: остальные волосы собираются к ним
     const a = pickRoot(); if (!a) break; if (topOf(a) < .10) continue; const f = smooth(-.03, .070, a.p.z), c = R(-1, 1), lean = clamp((a.p.x - .014) * 13, -1, 1);
-    G.push(style === 'fringe' ? { p: a.p, d: new V3(a.n.x * .5 + c * .18, .42, lerp(.35, .95, f)), b: new V3(c * .3, -2.1, lerp(.2, -.55, f)), len: lerp(.034, .056, f) * R(.8, 1.1), c: R(.75, 1.2) } : { p: a.p, d: new V3(a.n.x * .16, a.n.y * .45, a.n.z * .45).add(new V3(lean * .22 + c * .14, .55 + .42 * f + R(-.10, .10), lerp(-.10, .55, f) + R(-.14, .14))), b: new V3(lean * .28 + a.n.x * .5 + c * .40, lerp(-1.8, -1.05, f) - 1.3 * Math.abs(a.n.x), lerp(.25, -.75, f) + R(-.3, .3)), len: lerp(.030, .047, f) * R(.74, 1.16) * lerp(.42, 1, smooth(.25, .8, a.n.y)), c: R(.75, 1.2) }); }
+    G.push(style === 'fringe' ? { p: a.p, d: new V3(a.n.x * .5 + c * .18, .42, lerp(.35, .95, f)), b: new V3(c * .3, -2.1, lerp(.2, -.55, f)), len: lerp(.034, .056, f) * R(.8, 1.1), c: R(.75, 1.2) } : { p: a.p, d: new V3(a.n.x * .16, a.n.y * .45, a.n.z * .45).add(new V3(lean * .22 + c * .14, .55 + .42 * f + R(-.10, .10), lerp(-.20, .42, f) + R(-.14, .14))), b: new V3(lean * .35 + .3 * f - a.n.x * .5 + c * .4, lerp(-2.1, -1.15, f) - 1.5 * Math.abs(a.n.x), lerp(-.35, -1.0, f) + R(-.3, .3)), len: lerp(.036, .066, f) * R(.72, 1.14) * lerp(.42, 1, smooth(.25, .8, a.n.y)), c: R(.75, 1.2) }); }
   for (let i = 0; i < count; i++) {
     const a = pickRoot(); if (!a) break; const y = a.p.y, top = topOf(a), side = 1 - top, front = smooth(.02, .075, a.p.z); let len, d = new V3(), b = new V3(), o = null, cc = 1, w = R(.0006, .00125);
     if (buzz) { len = R(.0035, .006); d.copy(a.n).add(new V3(R(-.3, .3), -.2, .35)); w *= .7; }
     else if (long || thin) { len = lerp(.10, .16, side) * R(.8, 1.1) * (front > .3 && y > .17 && Math.abs(a.p.x) < .045 && !thin ? .55 : 1) * (thin ? 1.35 : 1); d.copy(a.n).multiplyScalar(.5).add(new V3(Math.sign(a.p.x - .012) * .45, .1, thin ? .1 : -.35)); b.set(Math.sign(a.p.x) * .1 - a.n.x * .5, -2.9, -.3 - a.n.z * .2); const q = Math.floor(Math.atan2(a.p.x, a.p.z) * 9), cx = hash(q, 3) - .5; d.x += cx * .4; d.z += cx * .3; }
     else if (hawk) { const m = smooth(.034, .012, Math.abs(a.p.x)) * smooth(.12, .17, y); len = lerp(R(.003, .006), R(.055, .075), m); d.copy(a.n).add(new V3(-a.p.x * 14, .9 * m, .1)); b.set(0, .2, -.7 * m); }
     else if (rnd() < smooth(.04, .34, top)) { let g = null, m = 9; for (const q of G) { const e = (q.p.x - a.p.x) ** 2 + (q.p.z - a.p.z) ** 2 + (q.p.y - a.p.y) ** 2 * .5; if (e < m) { m = e; g = q; } } if (!g) continue; len = g.len * (style === 'crop' ? .42 : 1) * R(.80, 1.08) * lerp(.45, 1, smooth(.05, .5, top)); d.copy(g.d); b.copy(g.b); o = g.p.clone().sub(a.p).multiplyScalar(R(.55, .95)); cc = g.c; }
-    else { len = lerp(.0045, .022, smooth(.10, .19, y)) * R(.75, 1.25); d.copy(a.n).multiplyScalar(.34).add(new V3(0, -.85, -.42)); b.set(-a.n.x * .5, -.4, -a.n.z * .5); w *= .8; }
+    else { len = lerp(.012, .028, smooth(.08, .17, y)) * R(.7, 1.25); d.copy(a.n).multiplyScalar(.34).add(new V3(0, -.85, -.42)); b.set(-a.n.x * .5, -.4, -a.n.z * .5); w *= .8; }
     const j = buzz || side > .7 ? .16 : .075; d.x += R(-j, j); d.y += R(-j, j); d.z += R(-j, j); if (rnd() < .010 && !buzz) { d.x += R(-.4, .4); d.z += R(-.3, .3); o = null; }
     L.push({ p: a.p.clone().addScaledVector(a.n, -.0012), n: a.n, d, b, o, len, w: w * Math.sqrt(16000 / count), c: cc * R(.7, 1.15), tw: R(-.6, .6) });
   }
@@ -112,7 +114,7 @@ function beard(count) {
 }
 function shell(h, keep, off) { // головной убор как оболочка над черепом
   const g = h.g.clone(), P = g.attributes.position, I = [], id = h.g.index.array; const k = new Uint8Array(P.count);
-  for (let i = 0; i < P.count; i++) { const x = h.P[i * 3], y = h.P[i * 3 + 1], z = h.P[i * 3 + 2]; k[i] = keep(x, y, z) ? 1 : 0; const o = off(x, y, z); P.setXYZ(i, x + h.N[i * 3] * o, y + h.N[i * 3 + 1] * o, z + h.N[i * 3 + 2] * o); }
+  for (let i = 0; i < P.count; i++) { const x = h === A.hero && h.P[i * 3 + 1] < .165 ? clamp(h.P[i * 3], -.079, .079) : h.P[i * 3], y = h.P[i * 3 + 1], z = h.P[i * 3 + 2]; k[i] = keep(x, y, z) ? 1 : 0; const o = off(x, y, z); P.setXYZ(i, x + h.N[i * 3] * o, y + h.N[i * 3 + 1] * o, z + h.N[i * 3 + 2] * o); }
   for (let i = 0; i < id.length; i += 3) if (k[id[i]] && k[id[i + 1]] && k[id[i + 2]]) I.push(id[i], id[i + 1], id[i + 2]); g.setIndex(I); g.computeVertexNormals(); return g;
 }
 function fur(h, keep, off, count, len) { const L = []; let g = count * 14; while (L.length < count && g--) { const a = at(h, R(0, h.nu - 1.01), R(0, h.nv * .72)); if (!keep(a.p.x, a.p.y, a.p.z)) continue; const o = off(a.p.x, a.p.y, a.p.z); L.push({ p: a.p.clone().addScaledVector(a.n, o - .002), n: a.n, d: a.n.clone().add(new V3(R(-.7, .7), R(-.2, .9), R(-.7, .7))), b: new V3(0, -.6, 0), len: len * R(.6, 1.2), w: .0024, c: R(.6, 1.2), tw: R(-1, 1) }); } return strands(L, 3); }
@@ -146,11 +148,11 @@ const brim = p => .150 + clamp(-p.z * .35, -.012, .03) * -1;
 // ————— Гардероб
 export const WARD = {
   top: { name: 'Верх', items: [
-    { id: 'tee', name: 'Футболка с фото', price: 0, hex: '#a9acb1' }, { id: 'teeB', name: 'Футболка чёрная', price: 0, hex: '#1a1b1f' }, { id: 'teeW', name: 'Футболка белая', price: 0, hex: '#eceef0' }, { id: 'teeT', name: 'Футболка бирюзовая', price: 0, hex: '#1597a0' }, { id: 'teeR', name: 'Футболка бордо', price: 0, hex: '#7a1f2b' }, { id: 'hood', name: 'Худи серое «2027»', price: 0, hex: '#9ba0a6' }, { id: 'hoodB', name: 'Худи чёрное', price: 0, hex: '#202226' }, { id: 'hoodG', name: 'Худи хаки', price: 0, hex: '#5a6144' }, { id: 'pufR', name: 'Пуховик «Алау»', price: 0, hex: '#c92a1c' }, { id: 'pufB', name: 'Пуховик чёрный', price: 0, hex: '#15181d' }, { id: 'palB', name: 'Пальто чёрное', price: 0, hex: '#1c1d21' }, { id: 'hoodT', name: 'Худи бирюзовое', price: 150, hex: '#18a3a8' }, { id: 'pufW', name: 'Пуховик белый', price: 200, hex: '#e3e7ea' }, { id: 'pufG', name: 'Пуховик «Алтын»', price: 300, hex: '#b9862c' }, { id: 'palC', name: 'Пальто песочное', price: 250, hex: '#a98a63' }, { id: 'chap', name: 'Чапан с орнаментом', price: 600, hex: '#123f73' }] },
+    { id: 'tee', name: 'Футболка с фото', price: 0, hex: '#a9acb1' }, { id: 'teeB', name: 'Футболка чёрная', price: 0, hex: '#1a1b1f' }, { id: 'teeW', name: 'Футболка белая', price: 0, hex: '#eceef0' }, { id: 'teeT', name: 'Футболка бирюзовая', price: 0, hex: '#1597a0' }, { id: 'teeR', name: 'Футболка бордо', price: 0, hex: '#7a1f2b' }, { id: 'henN', name: 'Хенли тёмно-синяя', price: 0, hex: '#2c4a5e' }, { id: 'henG', name: 'Хенли серая', price: 0, hex: '#8d9298' }, { id: 'kniG', name: 'Свитер графит', price: 0, hex: '#4a4d54' }, { id: 'kniR', name: 'Свитер бордо', price: 0, hex: '#8a2430' }, { id: 'jacket', name: 'Полевая куртка', price: 0, hex: '#ffffff' }, { id: 'shirt', name: 'Джинсовая рубашка', price: 0, hex: '#ffffff' }, { id: 'hood', name: 'Худи серое «2027»', price: 0, hex: '#9ba0a6' }, { id: 'hoodB', name: 'Худи чёрное', price: 0, hex: '#202226' }, { id: 'hoodG', name: 'Худи хаки', price: 0, hex: '#5a6144' }, { id: 'pufR', name: 'Пуховик «Алау»', price: 0, hex: '#c92a1c' }, { id: 'pufB', name: 'Пуховик чёрный', price: 0, hex: '#15181d' }, { id: 'palB', name: 'Пальто чёрное', price: 0, hex: '#1c1d21' }, { id: 'hoodT', name: 'Худи бирюзовое', price: 150, hex: '#18a3a8' }, { id: 'pufW', name: 'Пуховик белый', price: 200, hex: '#e3e7ea' }, { id: 'pufG', name: 'Пуховик «Алтын»', price: 300, hex: '#b9862c' }, { id: 'palC', name: 'Пальто песочное', price: 250, hex: '#a98a63' }, { id: 'chap', name: 'Чапан с орнаментом', price: 600, hex: '#123f73' }] },
   legs: { name: 'Штаны', items: [
     { id: 'jog', name: 'Джоггеры с фото', price: 0, hex: '#292b31' }, { id: 'grey', name: 'Серые спортивные', price: 0, hex: '#6d7178' }, { id: 'jean', name: 'Джинсы синие', price: 0, hex: '#3c5f93' }, { id: 'jeanB', name: 'Джинсы чёрные', price: 0, hex: '#2b2d33' }, { id: 'khaki', name: 'Карго хаки', price: 0, hex: '#565b40' }, { id: 'beige', name: 'Чинос бежевые', price: 0, hex: '#a48f6d' }, { id: 'navy', name: 'Спортивные синие', price: 100, hex: '#1d2d52' }, { id: 'wine', name: 'Спортивные бордо', price: 150, hex: '#6a1c28' }, { id: 'camo', name: 'Зимний камуфляж', price: 200, hex: '#b9c2c9' }] },
   feet: { name: 'Обувь', items: [
-    { id: 'white', name: 'Белые кроссовки', price: 0, hex: '#e9ebee' }, { id: 'black', name: 'Чёрные кроссовки', price: 0, hex: '#16171a' }, { id: 'red', name: 'Красные кроссовки', price: 0, hex: '#c3201b' }, { id: 'blue', name: 'Синие кроссовки', price: 0, hex: '#1f4fa8' }, { id: 'gray', name: 'Серые кроссовки', price: 0, hex: '#7b8088' }, { id: 'boot', name: 'Кожаные сапоги', price: 0, hex: '#4b2716' }, { id: 'bootB', name: 'Чёрные сапоги', price: 150, hex: '#17171a' }, { id: 'felt', name: 'Валенки', price: 200, hex: '#8b8680' }, { id: 'gold', name: 'Золотые кроссовки', price: 400, hex: '#d9a53a' }] },
+    { id: 'white', name: 'Белые кроссовки', price: 0, hex: '#e9ebee' }, { id: 'black', name: 'Чёрные кроссовки', price: 0, hex: '#16171a' }, { id: 'red', name: 'Красные кроссовки', price: 0, hex: '#c3201b' }, { id: 'blue', name: 'Синие кроссовки', price: 0, hex: '#1f4fa8' }, { id: 'gray', name: 'Серые кроссовки', price: 0, hex: '#7b8088' }, { id: 'shoe', name: 'Рыжие ботинки', price: 0, hex: '#8a4a22' }, { id: 'derby', name: 'Чёрные туфли', price: 0, hex: '#131316' }, { id: 'boot', name: 'Кожаные сапоги', price: 0, hex: '#4b2716' }, { id: 'bootB', name: 'Чёрные сапоги', price: 150, hex: '#17171a' }, { id: 'felt', name: 'Валенки', price: 200, hex: '#8b8680' }, { id: 'gold', name: 'Золотые кроссовки', price: 400, hex: '#d9a53a' }] },
   hair: { name: 'Волосы', items: [
     { id: 'photo', name: 'Как на фото', price: 0 }, { id: 'crop', name: 'Короткая стрижка', price: 0 }, { id: 'buzz', name: 'Короткий ёжик', price: 0 }, { id: 'fringe', name: 'Чёлка вперёд', price: 0 }, { id: 'long', name: 'Длинные', price: 150 }, { id: 'crest', name: 'Гребень', price: 200 }] },
   color: { name: 'Цвет волос', items: [
@@ -169,60 +171,67 @@ const ZV = [{ h: 'z1', eye: 'eyeW', glow: .55, top: 'coat', c: 0x9aa0a0, s: [.93
 export class Human {
   constructor(kind, q = 1) {
     this.kind = kind; this.q = q; this.root = new THREE.Group(); this.body = new THREE.Group(); this.root.add(this.body); this.parts = {}; this.t = R(0, 9);
-    const { j, par } = A.rig, b = this.b = [];
+    const hero = kind === 'hero', rg = this.rg = hero ? A.righ : A.rig, { j, par } = rg, b = this.b = [];
     for (let i = 0; i < 23; i++) { b[i] = new THREE.Bone(); const p = par[i], o = j[i], z = p < 0 ? [0, 0, 0] : j[p]; b[i].position.set(o[0] - z[0], o[1] - z[1], o[2] - z[2]); (p < 0 ? this.body : b[p]).add(b[i]); }
     this.root.updateMatrixWorld(true); this.sk = new THREE.Skeleton(b); this.hipY = b[0].position.y;
-    const a = new V3(...A.rig.a), N = new V3(...A.rig.N), z = new V3(0, 0, 1); this.ax = [];
+    const a = new V3(...rg.a), N = new V3(...rg.N), z = new V3(0, 0, 1); this.ax = [];
     for (const s of [1, -1]) { const l = a.clone(), n = N.clone(); l.x *= s; n.x *= s; this.ax.push({ el: l.clone().cross(z).normalize(), fi: l.clone().cross(n).normalize(), l }); }
     const old = kind !== 'hero', t = A.t, vr = this.vr = kind === 'walker' ? ZV[zi++ % ZV.length] : { h: 'old', eye: 'eyeR', glow: 2.2 }, hd = old ? A.h[vr.h] : A.hero; this.hd = hd;
-    this.head = new THREE.Group(); this.head.position.set(0, 1.492 - j[4][1], .008 - j[4][2]); this.head.scale.setScalar(1.10); b[4].add(this.head);
-    const tone = new THREE.Color().setRGB(...hd.tone, THREE.SRGBColorSpace), sk = old ? [.30, .34, .12] : undefined;
-    const face = skinMat({ map: hd.map, bumpMap: hd.bmp, bumpScale: old ? 5 : 1.5, roughnessMap: hd.bmp, roughness: old ? .95 : .86, vertexColors: true }, sk, old ? 1.6 : 1);
-    this.mSkin = skinMat({ color: tone, vertexColors: true, bumpMap: t.skin, bumpScale: .02, roughness: old ? .7 : .53 }, sk, old ? 2 : 1);
-    this.skin('face', A.g[(old ? vr.h : 'hero') + '_skin'], face); if (!old) this.lashes();
-    const hi = !old && q > .4; this.skin('hl', A.g[hi ? 'handL' : 'handloL'], this.mSkin); this.skin('hr', A.g[hi ? 'handR' : 'handloR'], this.mSkin);
-    if (old) this.dressOld(); else { this.armHair(); }
+    this.head = new THREE.Group(); if (hero) { b[4].scale.setScalar(1.07); this.head.position.set(hd.O[0] - j[4][0], hd.O[1] - j[4][1], hd.O[2] - j[4][2]); this.head.scale.setScalar(hd.hs); } else { this.head.position.set(0, 1.492 - j[4][1], .008 - j[4][2]); this.head.scale.setScalar(1.10); } b[4].add(this.head);
+    if (hero) { this.heroSkin(); return; }
+    const tone = new THREE.Color().setRGB(...hd.tone, THREE.SRGBColorSpace), sk = [.30, .34, .12];
+    const face = skinMat({ map: hd.map, bumpMap: hd.bmp, bumpScale: 5, roughnessMap: hd.bmp, roughness: .95, vertexColors: true }, sk, 1.6);
+    this.mSkin = skinMat({ color: tone, vertexColors: true, bumpMap: t.skin, bumpScale: .02, roughness: .7 }, sk, 2);
+    this.skin('face', A.g[vr.h + '_skin'], face); this.skin('hl', A.g.handloL, this.mSkin); this.skin('hr', A.g.handloR, this.mSkin);
+    this.dressOld();
   }
   add(k, m, p) { m.castShadow = true; m.receiveShadow = true; m.frustumCulled = false; if (this.parts[k]) { this.parts[k].removeFromParent(); if (this.parts[k].own) this.parts[k].geometry.dispose(); } this.parts[k] = m; p.add(m); return m; }
   del(k) { const m = this.parts[k]; if (m) { m.removeFromParent(); if (m.own) m.geometry.dispose(); delete this.parts[k]; } }
   skin(k, g, m) { const s = new THREE.SkinnedMesh(g, m); s.bind(this.sk, new THREE.Matrix4()); return this.add(k, s, this.body); }
-  arms(short) { // под длинным рукавом рука выше середины предплечья не рисуется и не может прорвать ткань
-    for (const k of ['hl', 'hr']) { const m = this.parts[k], g = m.geometry; this.g0 ||= {}; const f = this.g0[k] ||= g; if (!f.short) { const P = f.attributes.position, I = f.index.array, J = A.rig.j, i0 = k === 'hl' ? 6 : 11, e = new V3(...J[i0]), d = new V3(...J[i0 + 1]).sub(e), L = d.lengthSq(), o = [], v = new V3(), hi = i => v.fromBufferAttribute(P, i).sub(e).dot(d) / L < .58; for (let i = 0; i < I.length; i += 3) if (!hi(I[i]) && !hi(I[i + 1]) && !hi(I[i + 2])) o.push(I[i], I[i + 1], I[i + 2]); const c = new THREE.BufferGeometry(); for (const n in f.attributes) c.setAttribute(n, f.attributes[n]); c.setIndex(o); c.boundingSphere = f.boundingSphere; f.short = c; } m.geometry = short ? f.short : f; if (this.parts[k + 'hair']) this.parts[k + 'hair'].visible = !short; }
+  arms() { // у зомби рука под рукавом не рисуется
+    for (const k of ['hl', 'hr']) { const m = this.parts[k], f = m.geometry; if (!f.short) { const P = f.attributes.position, I = f.index.array, J = A.rig.j, i0 = k === 'hl' ? 6 : 11, e = new V3(...J[i0]), d = new V3(...J[i0 + 1]).sub(e), L = d.lengthSq(), o = [], v = new V3(), hi = i => v.fromBufferAttribute(P, i).sub(e).dot(d) / L < .58; for (let i = 0; i < I.length; i += 3) if (!hi(I[i]) && !hi(I[i + 1]) && !hi(I[i + 2])) o.push(I[i], I[i + 1], I[i + 2]); const c = new THREE.BufferGeometry(); for (const n in f.attributes) c.setAttribute(n, f.attributes[n]); c.setIndex(o); c.boundingSphere = f.boundingSphere; f.short = c; c.short = c; } m.geometry = f.short; }
   }
-  lashes() { const L = [], n = new V3(0, .2, 1); for (const e of this.hd.lash) for (let i = 0; i < e.length - 1; i++) for (let k = 0; k < 7; k++) { const p = new V3(...e[i]).lerp(new V3(...e[i + 1]), k / 7), out = (p.x - (this.hd.eyeL[0] + (e[0][0] > 0 ? this.hd.eyeR[0] - this.hd.eyeL[0] : 0))) * 26; p.z -= .0006; p.y -= .0004; L.push({ p, n, d: new V3(out * .5 + R(-.1, .1), -.12, 1), b: new V3(0, 1.5, -.2), len: R(.0045, .0068), w: .00042, c: 1, tw: 0 }); } const m = this.add('lash', new THREE.Mesh(strands(L, 4), hairMat(0x0d0a09)), this.head); m.castShadow = false; }
+  heroSkin() { // анатомическая модель: лицо по фото, тело, глаза, ресницы
+    const x = A.x, sss = [.95, .24, .12]; this.mFace = skinMat({ map: x.hf, bumpMap: x.hf_b, bumpScale: 1.6, roughnessMap: x.hf_b, roughness: .88, vertexColors: true, envMapIntensity: .8 }, sss, 1); this.mSkin = skinMat({ map: x.hb, bumpMap: A.t.skin, bumpScale: .02, roughness: .56, vertexColors: true }, sss, 1.1);
+    this.skin('skin', this.bodyGeo('h_tee'), [this.mFace, this.mSkin, this.mIn = skinMat({ map: x.hb, bumpMap: A.t.skin, bumpScale: .02, roughness: .56, vertexColors: true }, sss, 1.1)]);
+    this.skin('eyes', A.g.h_eyes, new THREE.MeshPhysicalMaterial({ map: x.eye, vertexColors: true, roughness: .10, clearcoat: 1, clearcoatRoughness: .03, envMapIntensity: 1.1 })); this.skin('lash', A.g.h_lash, M({ map: x.lash, color: 0x140e0c, transparent: true, opacity: .62, depthWrite: false, side: 2, roughness: 1 })).castShadow = false;
+  }
+  bodyGeo(top) { // кожа под одеждой вырезается, поэтому не может проступить
+    const C = A.hs.geo ||= {}; if (C[top]) return C[top]; const f = A.g.h_skin, I = f.index.array, b = A.hs.hide[top], h = b ? Uint8Array.from(atob(b), c => c.charCodeAt(0)) : null, pp = f.attributes.position, wide = /puffer|coat|hoodie/.test(top), hid = i => h && h[i >> 3] >> (i & 7) & 1 || wide && pp.getY(i) > 1.02 && pp.getY(i) < 1.505 && Math.abs(pp.getX(i)) < .29, o = [], q = []; let n0 = 0;
+    for (let i = 0; i < I.length; i += 3) { if (hid(I[i]) && hid(I[i + 1]) && hid(I[i + 2])) continue; const u = i / 3 < A.hs.nh; (!u && pp.getY(I[i]) > 1.47 && Math.abs(pp.getX(I[i])) < .14 ? q : o).push(I[i], I[i + 1], I[i + 2]); if (u) n0 = o.length; } const n1 = o.length; for (const v of q) o.push(v); // рот и глазницы отдельно: от первого лица они скрыты
+    const c = new THREE.BufferGeometry(); for (const n in f.attributes) c.setAttribute(n, f.attributes[n]); c.setIndex(o); c.addGroup(0, n0, 0); c.addGroup(n0, n1 - n0, 1); c.addGroup(n1, o.length - n1, 2); c.boundingSphere = f.boundingSphere; return C[top] = c;
+  }
   snap() { this.q0 = this.b.map(b => b.quaternion.clone()); this.p0 = this.b[0].position.clone(); }
   mix(k) { if (k < 1 && this.q0) { this.b.forEach((b, i) => b.quaternion.slerpQuaternions(this.q0[i], b.quaternion.clone(), k)); this.b[0].position.lerpVectors(this.p0, this.b[0].position.clone(), k); } }
   caught(t, hip = 1.2) { // сидит, его тянут за правую руку, левую штанину рвёт пёс
     const b = this.b, s = Math.sin(t * 8.3), q = Math.sin(t * 5.1 + 1), j = Math.max(0, Math.sin(t * 6.2)) ** 3; b[0].position.y = .27 + .03 * j; b[0].rotation.set(-.62 - .12 * j, .18 * q, .10 * s, 'XYZ'); this.leg(0, hip, .16, -.15, .10); this.leg(1, 1.15 + .35 * q, 1.35 + .55 * s, .2, .12); this.limb(0, -1.05 + .25 * s, .25, .55 + .25 * q, .2, .25); this.limb(1, -2.75 + .08 * s, .10, .22 + .15 * j, 0, .75); this.spine(.42 - .15 * j, .25 * s, .10 * q, -.25, .45 * q); }
   grab(t, sw = -1.1) { const b = this.b, j = Math.max(0, Math.sin(t * 6.2)) ** 3, s = Math.sin(t * 3); b[0].position.y = this.hipY - .20; b[0].rotation.set(.10 - .28 * j, .1, .04 * s, 'XYZ'); this.leg(0, .75, .85, -.1, .1); this.leg(1, .05, .75, .3, .1); this.limb(1, sw, -.03, .12 + .35 * j, 0, 1.0); this.limb(0, sw + .55, .12, .35 + .3 * j, .2, .7); this.spine(.62 - .2 * j, .05 * s, 0, -.35, .2 * Math.sin(t * 7)); }
-  armHair() { // тонкие волоски на предплечьях
-    const j = A.rig.j; for (const [k, n, b] of [['hl', 'handL', 6], ['hr', 'handR', 11]]) {
-      const g = A.g[n], P = g.attributes.position, Nn = g.attributes.normal, SI = g.attributes.skinIndex, L = [], o = new V3(...j[b]); let c = 9000;
-      while (L.length < 170 * this.q && c--) { const i = rnd() * P.count | 0, p = new V3().fromBufferAttribute(P, i), nn = new V3().fromBufferAttribute(Nn, i); if (SI.getX(i) !== b || nn.z < -.2 && rnd() > .3) continue; const l = this.ax[b === 6 ? 0 : 1].l; L.push({ p: p.sub(o), n: nn, d: nn.clone().multiplyScalar(.35).add(l).add(new V3(R(-.3, .3), R(-.3, .3), R(-.3, .3))), b: nn.clone().multiplyScalar(-.3), len: R(.006, .012), w: .00012, c: R(.4, .9), tw: R(-1, 1) }); }
-      const m = this.add(k + 'hair', new THREE.Mesh(strands(L, 3), hairMat(0x5a4030)), this.b[b]); m.castShadow = false;
-    }
-  }
   dress(o) {
     const t = A.t, g = A.g, P = this.parts; this.outfit = { ...o };
-    const cloth = (c, map, bump, x = {}) => M({ vertexColors: true, color: c, map, bumpMap: bump, bumpScale: .9, vertexColors: true, roughness: .95, envMapIntensity: .5, ...x });
-    const hx = (k, id) => (WARD[k].items.find(i => i.id === id) || WARD[k].items[0]).hex, tk = o.top.slice(0, 3), c = hx('top', o.top), puf = x => M({ vertexColors: true, color: c, bumpMap: t.nylon, bumpScale: 1.5, roughness: .40, ...x }, 1);
-    const top = tk === 'tee' ? ['tee', cloth(o.top === 'tee' ? 0xb4b7bc : c, t.heather, t.knit)] : tk === 'puf' ? ['puffer', puf(o.top === 'pufB' ? { roughness: .32, clearcoat: .35, clearcoatRoughness: .4 } : { sheen: .4, sheenRoughness: .4, sheenColor: 0xffffff })] : tk === 'hoo' ? ['hoodie', cloth(c, t.heather, t.knit)] : ['coat', o.top === 'chap' ? cloth(0xffffff, t.chapan, t.twill, { roughness: .6 }) : cloth(c, t.felt, t.twill)];
+    const cloth = (c, map, bump, x = {}) => M({ vertexColors: true, color: c, map, bumpMap: bump, bumpScale: .9, side: 2, roughness: .95, envMapIntensity: .5, ...x });
+    const x = A.x, hx = (k, id) => (WARD[k].items.find(i => i.id === id) || WARD[k].items[0]).hex, c = hx('top', o.top), tk = o.top.slice(0, 3), n2 = v => new THREE.Vector2(v, v), wear = (m, nm, col, q = {}) => M({ map: x[m], normalMap: nm ? x[nm] : null, normalScale: n2(1), color: col, vertexColors: true, roughness: .92, envMapIntensity: .45, side: 2, ...q }), puf = q => M({ vertexColors: true, color: c, side: 2, bumpMap: t.nylon, bumpScale: 1.5, roughness: .40, ...q }, 1);
+    const top = { tee: () => ['h_tee', wear('suit6', 'suit6_n', o.top === 'tee' ? 0xa7aab0 : c)], hen: () => ['h_henley', wear('henley', 'henley_n', c)], kni: () => ['h_knit', wear('knit', 'knit_n', c, { roughness: 1 })], jac: () => ['h_jacket', wear('suit5', 'suit5_n', c)], shi: () => ['h_shirt', wear('suit1', 'suit1_n', c)], puf: () => ['h_puffer', puf(o.top === 'pufB' ? { roughness: .32, clearcoat: .35, clearcoatRoughness: .4 } : { sheen: .4, sheenRoughness: .4, sheenColor: 0xffffff })], hoo: () => ['h_hoodie', cloth(c, t.heather, t.knit)] }[tk]?.() || ['h_coat', o.top === 'chap' ? cloth(0xffffff, t.chapan, t.twill, { roughness: .6 }) : cloth(c, t.felt, t.twill)];
     const dark = ['teeB', 'teeT', 'teeR', 'hoodB', 'hoodG', 'hoodT'].includes(o.top), pr = tk === 'tee' ? (o.top === 'tee' ? t.print : dark ? t.printW : t.printA) : dark ? t.print2W : t.print2;
-    this.skin('top', g[top[0]], top[1]); this.del('print');
-    this.arms(top[0] !== 'tee');
-    if (g[top[0] + '_print']) { const m = this.skin('print', g[top[0] + '_print'], M({ vertexColors: true, map: pr, transparent: true, roughness: .8, polygonOffset: true, polygonOffsetFactor: -2 })); m.castShadow = false; }
-    this.skin('legs', g.pants, o.legs === 'camo' ? cloth(0xffffff, t.camo, t.twill) : /jean/.test(o.legs) ? cloth(hx('legs', o.legs), t.denim, t.twill) : /khaki|beige/.test(o.legs) ? cloth(hx('legs', o.legs), t.felt, t.twill) : cloth(hx('legs', o.legs), t.heather, t.knit));
-    const boot = /boot|felt/.test(o.feet);
-    this.skin('feet', boot ? g.boot : g.sneak, /boot/.test(o.feet) ? M({ vertexColors: true, color: hx('feet', o.feet), bumpMap: t.skin, bumpScale: 2, roughness: .36, clearcoat: .3 }, 1) : o.feet === 'felt' ? cloth(0x8b8680, t.felt, t.felt) : M({ vertexColors: true, color: hx('feet', o.feet), bumpMap: t.nylon, bumpScale: 1, roughness: o.feet === 'gold' ? .28 : .5, metalness: o.feet === 'gold' ? .8 : 0 }));
-    this.skin('sole', g.sole, M({ vertexColors: true, color: boot ? 0x1a1512 : o.feet === 'black' ? 0xdddddd : 0xf4f4f2, roughness: .8 }));
+    this.del('collar'); if (/puf|hoo|pal|cha/.test(tk)) { // воротник: капюшон худи, стойка пуховика, ворот пальто
+      const hd = tk === 'hoo', pf = tk === 'puf', C = new THREE.TorusGeometry(1, .5, 20, 80).rotateX(Math.PI / 2), p = C.attributes.position, u = C.attributes.uv; const [rx, rz, w, hh, dy, tl] = hd ? [.092, .090, .046, .034, -.030, .30] : pf ? [.088, .088, .036, .050, -.012, .22] : [.092, .090, .040, .034, -.032, .30];
+      for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i) * 2, z = p.getZ(i), R0 = Math.hypot(x, z), a = Math.atan2(x, z), e = (R0 - 1) * 2, bk = .5 - .5 * Math.cos(a), fo = 1 + (hd ? .10 * Math.sin(a * 3 + 1) + .06 * Math.sin(a * 7 + y * 2) : .04 * Math.sin(a * 5)), W = w * fo * (hd ? 1 + .55 * bk : 1), rr = 1 + e * W / rx; p.setXYZ(i, Math.sin(a) * rx * rr, y * hh * fo * (hd ? 1 + .25 * bk : 1) + (pf ? .006 * Math.cos(y * 6) : 0) - Math.cos(a) * rz * tl * .8 - (hd ? .012 * bk : 0), Math.cos(a) * rz * rr); u.setXY(i, u.getX(i) * 4, u.getY(i) * 1.2); }
+      C.computeVertexNormals(); const cm = top[1].clone(); cm.vertexColors = false; const m = new THREE.Mesh(C, cm); m.position.set(0, dy, .012); this.add('collar', m, this.b[3]); m.own = 1; }
+    this.skin('top', g[top[0]], top[1]); this.parts.skin.geometry = this.bodyGeo(top[0]); this.del('print');
+    if (g[top[0] + '_print']) { const m = this.skin('print', g[top[0] + '_print'], M({ vertexColors: true, map: pr, transparent: true, roughness: .9, polygonOffset: true, polygonOffsetFactor: -2 })); m.castShadow = false; pr.offset.y = -.2; }
+    const lc = hx('legs', o.legs), lg = { jean: () => ['h_jeans', wear('suit6', 'suit6_n', 0xffffff)], jeanB: () => ['h_jeans2', wear('suit1', 'suit1_n', 0xffffff)], khaki: () => ['h_cargo', wear('cargo', 'cargo_n', lc)], camo: () => ['h_jog', wear('jog', 'jog_n', 0xffffff, { map: t.camo })] }[o.legs]?.() || ['h_jog', wear('jog', 'jog_n', lc)];
+    this.skin('legs', g[lg[0]], lg[1]);
+    const fc = hx('feet', o.feet), ft = /boot|felt/.test(o.feet) ? ['h_boot', wear('boot', 'boot_n', o.feet === 'felt' ? 0xb0aaa2 : o.feet === 'bootB' ? 0x55555a : 0xffffff, { roughness: .6 })] : o.feet === 'shoe' ? ['h_shoe1', wear('shoe1', 'shoe1_n', 0xffffff, { roughness: .5 })] : o.feet === 'derby' ? ['h_shoe3', wear('shoe3', null, 0xffffff, { roughness: .35 })] : ['h_shoe2', wear('sneak', null, fc, { roughness: .6 })];
+    this.skin('feet', g[ft[0]], ft[1]);
     this.hair(o); this.acc(o.acc || 'none');
   }
   hair(o) {
     const key = [o.hair, o.hat].join(), hex = WARD.color.items.find(i => i.id === o.color).hex, off = (x, y, z) => .011 + .004 * smooth(.16, .23, y);
     this.mHair ||= hairMat(0); this.mHair.color.set(hex).multiplyScalar(1.15);
-    if (key === this.hairKey) return; this.hairKey = key;
+    if (this.mHairM) for (const k in this.mHairM) this.mHairM[k].color.set(hex).multiplyScalar(1.9); if (key === this.hairKey) return; this.hairKey = key;
     const n = o.hair === 'buzz' ? 22000 : o.hair === 'long' ? 14000 : 22000, hat = o.hat !== 'none';
-    const h = this.add('hair', new THREE.Mesh(hairGeo(hat && o.hair !== 'long' ? 'photo' : o.hair, n * this.q | 0, hat ? p => brim(p) + .004 : null), this.mHair), this.head); h.own = 1;
+    const mk = hat ? null : { crop: '4', fringe: '1', long: 'L' }[o.hair]; this.del('hair'); this.del('hairm');
+    if (mk) { const m = this.mHairM ||= {}; const mt = m[mk] ||= new THREE.MeshStandardMaterial({ map: A.x['hair' + mk], alphaTest: .38, alphaToCoverage: true, side: 2, roughness: .48, envMapIntensity: .7 }); mt.color.set(hex).multiplyScalar(1.9); this.skin('hairm', A.g['h_hair' + mk], mt); }
+    if (!mk) { const h = this.add('hair', new THREE.Mesh(hairGeo(hat ? 'buzz' : o.hair, n * this.q | 0, hat ? p => brim(p) + .004 : null), this.mHair), this.head); h.own = 1; }
     for (const k of ['hat', 'hatb', 'hatf', 'hatp']) this.del(k); if (!hat) return;
     const keep = (x, y, z) => y > brim({ x, y, z }), tm = /tym|ush/.test(o.hat), ush = o.hat === 'ush', hc = WARD.hat.items.find(i => i.id === o.hat).hex, flap = (x, y, z) => y > brim({ x, y, z }) - .012 && y < brim({ x, y, z }) + .034 || (tm && z < .012 && y > .035 && y < .16 && (Math.abs(x) > .045 || z < -.05));
     const put = (k, g, m) => { const s = this.add(k, new THREE.Mesh(g, m), this.head); s.own = 1; };
@@ -240,7 +249,7 @@ export class Human {
     } else if (id === 'phones') {
       const g = new THREE.Group(), w = M({ color: 0xe9ebee, roughness: .35 }), k = M({ color: 0x1a1b1e, roughness: .8 }), P = []; for (let i = 0; i <= 24; i++) { const a = i / 24 * Math.PI; P.push(new V3(Math.cos(a) * .092, .112 + Math.sin(a) * .152, -.018)); } g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P), 40, .0062, 8), w)); for (const s of [-1, 1]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(.033, .036, .020, 28).rotateZ(Math.PI / 2), w), u = new THREE.Mesh(new THREE.TorusGeometry(.026, .010, 10, 28).rotateY(Math.PI / 2), k); c.position.set(s * .100, .100, -.016); u.position.set(s * .087, .100, -.016); g.add(c, u); } g.traverse(m => m.castShadow = true); this.parts.acc = g; this.head.add(g);
     } else if (/snood/.test(id)) {
-      const g = new THREE.TorusGeometry(1, .40, 18, 72).rotateX(Math.PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(x, z), f = 1 + .05 * Math.sin(a * 5 + y * 9) + .03 * Math.sin(a * 11 - y * 14); p.setXYZ(i, x * .079 * f, y * .078 * f - .012 * Math.max(0, z) - .006 * Math.sin(a * 3), z * .077 * f); } g.computeVertexNormals(); const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * 5, u.getY(i) * 2); const J = A.rig.j[3], m = new THREE.Mesh(g, M({ color: WARD.acc.items.find(i => i.id === id).hex, bumpMap: A.t.knit, bumpScale: 9, roughness: 1 })); m.position.set(-J[0], 1.462 - J[1], -.014 - J[2]); this.add('snood', m, this.b[3]);
+      const g = new THREE.TorusGeometry(1, .40, 18, 72).rotateX(Math.PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(x, z), f = 1 + .05 * Math.sin(a * 5 + y * 9) + .03 * Math.sin(a * 11 - y * 14); p.setXYZ(i, x * .079 * f, y * .078 * f - .012 * Math.max(0, z) - .006 * Math.sin(a * 3), z * .077 * f); } g.computeVertexNormals(); const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * 5, u.getY(i) * 2); const m = new THREE.Mesh(g, M({ color: WARD.acc.items.find(i => i.id === id).hex, bumpMap: A.t.knit, bumpScale: 9, roughness: 1 })); m.position.set(0, -.013, .011); this.add('snood', m, this.b[3]);
     }
   }
   dressOld() {
@@ -270,7 +279,7 @@ export class Human {
   stand(t) { // титул: дышит, пружинит, поглядывает через плечо
     const b = this.b, br = Math.sin(t * 1.7), sh = Math.sin(t * .55), cyc = t % 14, look = smooth(6, 6.7, cyc) * (1 - smooth(8.4, 9.1, cyc)), hop = smooth(10, 10.4, cyc) * (1 - smooth(12.6, 13, cyc)), h = Math.abs(Math.sin(t * 5.2)) * hop;
     b[0].position.y = this.hipY - .018 - .035 * hop + h * .05; b[0].position.x = sh * .012; b[0].rotation.set(0, sh * .03, 0, 'XYZ'); const kn = .06 + .22 * hop * (1 - h);
-    this.leg(0, .03 + kn * .5, kn, -kn * .5, .05); this.leg(1, .03 + kn * .5, kn, -kn * .5, .05); this.limb(0, .03 - hop * .5, .035 + .01 * br, .20 + hop * 1.2, 0, .28 + hop * .6); this.limb(1, .03 - hop * .4, .035 + .01 * br, .20 + hop * 1.2, 0, .28 + hop * .6); this.spine(.01 + .012 * br + hop * .1, look * .5, 0, .02 - hop * .08, look * .75 + sh * .09); }
+    this.leg(0, .10 + kn * .5, .10 + kn, -.02 - kn * .5, .02); this.leg(1, -.02 + kn * .5, kn, -kn * .5, -.01); this.limb(0, .06 - hop * .5, .03 + .01 * br, .26 + hop * 1.2, .35, .5 + hop * .4); this.limb(1, -.02 - hop * .4, .03 + .01 * br, .22 + hop * 1.2, .35, .45 + hop * .4); this.spine(.01 + .012 * br + hop * .1, look * .5, 0, .02 - hop * .08, look * .75 + sh * .09); }
   fall(t) { const b = this.b, k = smooth(0, .7, t); b[0].position.y = lerp(this.hipY, .46, k); b[0].rotation.set(.25 * k, 0, 0, 'XYZ'); this.leg(0, .35 * k, 1.75 * k, .9 * k); this.leg(1, .15 * k, 1.6 * k, .9 * k); this.limb(0, -2.0 * k, .3, 2.0 * k, .4, .7); this.limb(1, -2.0 * k, .3, 2.0 * k, .4, .7); this.spine(.7 * k, 0, 0, .5 * k); }
   chase(ph, reach = 1) { const s = Math.sin(ph), c = Math.cos(ph), b = this.b; b[0].position.y = this.hipY - .1 + .04 * Math.abs(c); b[0].rotation.set(.2, s * .2, s * .07, 'XYZ'); for (const i of [0, 1]) { const S = i ? -s : s, C = i ? -c : c; this.leg(i, .35 + .68 * S, .5 + 1.05 * Math.max(0, C), .1); this.limb(i, -1.25 * reach + .22 * S + .1, .05, .35 + .3 * Math.abs(C), .2, .3 + .2 * Math.sin(ph * .7 + i)); } this.spine(.55, -s * .22, s * .12, -.75, Math.sin(ph * .5) * .25); }
   shamble(t) { // у каждого своя походка
