@@ -41,7 +41,7 @@ function makeTextures() {
   T.camo = G((x, y, i) => a[i] > .56 ? [232, 236, 240] : c[i] > .55 ? [128, 140, 150] : a[i] < .42 ? [70, 78, 88] : [186, 196, 204]);
   T.felt = G((x, y, i) => { const s = 190 + (c[i] - .5) * 90 + (rnd() - .5) * 34; return [s, s, s]; });
   T.rot = G((x, y, i) => { const s = 130 + (a[i] - .5) * 120 + (c[i] - .5) * 60; return [s, s * .96, s * .88]; });
-  T.print = printTex('OFF'); T.print2 = printTex('2027');
+  T.print = printTex('OFF'); T.print2 = printTex('2027'); T.printW = printTex('QAZ', '#eceae2'); T.print2W = printTex('2027', '#eceae2'); T.printA = printTex('ASTANA');
   // чапан с самостоятельно нарисованным рогообразным орнаментом
   T.chapan = tex(canvas(1024, 1024, (g, w) => {
     g.fillStyle = '#123f73'; g.fillRect(0, 0, w, w); for (let i = 0; i < 26000; i++) { g.fillStyle = `rgba(${rnd() > .5 ? '255,255,255' : '0,0,0'},.05)`; g.fillRect(rnd() * w, rnd() * w, 3, 1); }
@@ -53,12 +53,12 @@ function makeTextures() {
   const eye = (iris, core, vein) => tex(canvas(256, 128, (g, w, h) => { g.fillStyle = '#d9d2b4'; g.fillRect(0, 0, w, h); for (let k = 0; k < 60; k++) { let x = R(0, w), y = R(0, h); g.strokeStyle = `rgba(${vein},${R(.2, .7)})`; g.lineWidth = R(.4, 1.3); g.beginPath(); g.moveTo(x, y); for (let j = 0; j < 7; j++) g.lineTo(x += R(-9, 9), y += R(-7, 7)); g.stroke(); } const q = g.createRadialGradient(64, 64, 2, 64, 64, 25); q.addColorStop(0, core); q.addColorStop(.25, core); q.addColorStop(.34, iris); q.addColorStop(.85, iris); q.addColorStop(1, 'rgba(60,50,40,0)'); g.fillStyle = q; g.fillRect(0, 0, w, h); }), { repeat: false });
   T.eyeR = eye('#e0361a', '#ffd9a0', '140,20,14'); T.eyeW = eye('#cfd8d6', '#8f9c9c', '120,26,20'); T.eyeY = eye('#d8b52a', '#120a04', '130,30,16');
 }
-function printTex(word) { // рисунок на груди
+function printTex(word, ink = '#24272b', sub = 'АСТАНА · ТҮНГІ ЖҮГІРІС') { // рисунок на груди
   return tex(canvas(512, 384, (g, w, h) => {
-    g.clearRect(0, 0, w, h); g.textAlign = 'center'; g.font = '900 190px Arial Black, Impact, sans-serif'; g.fillStyle = '#24272b'; g.fillText(word, 270, 215, 400);
+    g.clearRect(0, 0, w, h); g.textAlign = 'center'; g.font = '900 190px Arial Black, Impact, sans-serif'; g.fillStyle = ink; g.fillText(word, 270, 215, 400);
     g.globalCompositeOperation = 'destination-out'; for (let i = 0; i < 420; i++) { g.beginPath(); g.arc(R(60, 470), R(60, 225), rnd() ** 3 * 9, 0, 7); g.fill(); } g.globalCompositeOperation = 'source-over';
     g.fillStyle = '#f0802c'; g.save(); g.translate(66, 160); g.rotate(-.12); for (let i = 0; i < 5; i++) g.fillRect(-14 + i * 5, -70 + i * 24, 34, 19); g.restore();
-    g.font = '700 27px Arial, sans-serif'; g.fillStyle = '#24272b'; g.fillText('АСТАНА · ТҮНГІ ЖҮГІРІС', 256, 268, 380); g.fillStyle = '#f0802c'; g.fillRect(346, 284, 110, 15);
+    g.font = '700 27px Arial, sans-serif'; g.fillStyle = ink; g.fillText(sub, 256, 268, 380); g.fillStyle = '#f0802c'; g.fillRect(346, 284, 110, 15);
   }), { repeat: false });
 }
 
@@ -82,18 +82,18 @@ function strands(list, seg = 5) {
 const hash = (x, y) => { const s = Math.sin(x * 127.1 + y * 311.7) * 43758.5453; return s - Math.floor(s); };
 export function hairGeo(style, count, hatY, h = A.hero) {
   const L = [], long = style === 'long', buzz = style === 'buzz', hawk = style === 'crest', photo = !long && !buzz && !hawk, thin = style === 'thin';
-  const pickRoot = () => { for (let k = 0; k < 400; k++) { const v = R(0, h.nv * .74), u = R(0, h.nu - 1.01), a = at(h, u, v); if (rnd() > Math.sqrt(clamp((a.p.x ** 2 + (a.p.z + .012) ** 2) / .0052)) + .03) continue; if (a.h < R(-7, 16) || Math.abs(a.p.x) > .062 && ((a.p.y - .104) / .038) ** 2 + ((a.p.z + .022) / .027) ** 2 < 1) continue; if (hatY && a.p.y > hatY(a.p)) continue; return a; } return null; };
+  const pickRoot = () => { for (let k = 0; k < 400; k++) { const v = R(0, h.nv * .74), u = R(0, h.nu - 1.01), a = at(h, u, v); if (rnd() > Math.sqrt(clamp((a.p.x ** 2 + (a.p.z + .012) ** 2) / .0052)) + .03) continue; if (a.h < R(-11, 11) || Math.abs(a.p.x) > .062 && ((a.p.y - .104) / .038) ** 2 + ((a.p.z + .022) / .027) ** 2 < 1) continue; if (hatY && a.p.y > hatY(a.p)) continue; return a; } return null; };
   const topOf = a => smooth(.22, .60, a.n.y), G = [];
   if (photo) for (let i = 0; i < 2600 && G.length < 230; i++) { // ведущие пряди: остальные волосы собираются к ним
-    const a = pickRoot(); if (!a) break; if (topOf(a) < .30) continue; const f = smooth(-.03, .070, a.p.z), c = R(-1, 1), lean = clamp((a.p.x - .014) * 13, -1, 1);
-    G.push({ p: a.p, d: new V3(a.n.x * .16, a.n.y * .45, a.n.z * .45).add(new V3(lean * .10 + c * .16, .55 + .28 * f + R(-.12, .12), lerp(.02, .62, f) + R(-.18, .18))), b: new V3(lean * .28 + c * .45, lerp(-1.75, -1.1, f), lerp(.35, .12, f) + R(-.35, .35)), len: lerp(.030, .058, f) * R(.74, 1.16) * lerp(.42, 1, smooth(.25, .8, a.n.y)), c: R(.75, 1.2) }); }
+    const a = pickRoot(); if (!a) break; if (topOf(a) < .10) continue; const f = smooth(-.03, .070, a.p.z), c = R(-1, 1), lean = clamp((a.p.x - .014) * 13, -1, 1);
+    G.push(style === 'fringe' ? { p: a.p, d: new V3(a.n.x * .5 + c * .18, .42, lerp(.35, .95, f)), b: new V3(c * .3, -2.1, lerp(.2, -.55, f)), len: lerp(.034, .056, f) * R(.8, 1.1), c: R(.75, 1.2) } : { p: a.p, d: new V3(a.n.x * .16, a.n.y * .45, a.n.z * .45).add(new V3(lean * .22 + c * .14, .55 + .42 * f + R(-.10, .10), lerp(-.10, .55, f) + R(-.14, .14))), b: new V3(lean * .28 + a.n.x * .5 + c * .40, lerp(-1.8, -1.05, f) - 1.3 * Math.abs(a.n.x), lerp(.25, -.75, f) + R(-.3, .3)), len: lerp(.030, .047, f) * R(.74, 1.16) * lerp(.42, 1, smooth(.25, .8, a.n.y)), c: R(.75, 1.2) }); }
   for (let i = 0; i < count; i++) {
     const a = pickRoot(); if (!a) break; const y = a.p.y, top = topOf(a), side = 1 - top, front = smooth(.02, .075, a.p.z); let len, d = new V3(), b = new V3(), o = null, cc = 1, w = R(.0006, .00125);
     if (buzz) { len = R(.0035, .006); d.copy(a.n).add(new V3(R(-.3, .3), -.2, .35)); w *= .7; }
     else if (long || thin) { len = lerp(.10, .16, side) * R(.8, 1.1) * (front > .3 && y > .17 && Math.abs(a.p.x) < .045 && !thin ? .55 : 1) * (thin ? 1.35 : 1); d.copy(a.n).multiplyScalar(.5).add(new V3(Math.sign(a.p.x - .012) * .45, .1, thin ? .1 : -.35)); b.set(Math.sign(a.p.x) * .1 - a.n.x * .5, -2.9, -.3 - a.n.z * .2); const q = Math.floor(Math.atan2(a.p.x, a.p.z) * 9), cx = hash(q, 3) - .5; d.x += cx * .4; d.z += cx * .3; }
     else if (hawk) { const m = smooth(.034, .012, Math.abs(a.p.x)) * smooth(.12, .17, y); len = lerp(R(.003, .006), R(.055, .075), m); d.copy(a.n).add(new V3(-a.p.x * 14, .9 * m, .1)); b.set(0, .2, -.7 * m); }
-    else if (rnd() < smooth(.22, .62, top)) { let g = null, m = 9; for (const q of G) { const e = (q.p.x - a.p.x) ** 2 + (q.p.z - a.p.z) ** 2 + (q.p.y - a.p.y) ** 2 * .5; if (e < m) { m = e; g = q; } } if (!g) continue; len = g.len * R(.80, 1.08) * lerp(.45, 1, smooth(.2, .7, top)); d.copy(g.d); b.copy(g.b); o = g.p.clone().sub(a.p).multiplyScalar(R(.45, .85)); cc = g.c; }
-    else { len = lerp(.0040, .017, smooth(.10, .19, y)) * R(.75, 1.25); d.copy(a.n).multiplyScalar(.34).add(new V3(0, -.85, -.42)); b.set(-a.n.x * .5, -.4, -a.n.z * .5); w *= .8; }
+    else if (rnd() < smooth(.04, .34, top)) { let g = null, m = 9; for (const q of G) { const e = (q.p.x - a.p.x) ** 2 + (q.p.z - a.p.z) ** 2 + (q.p.y - a.p.y) ** 2 * .5; if (e < m) { m = e; g = q; } } if (!g) continue; len = g.len * (style === 'crop' ? .42 : 1) * R(.80, 1.08) * lerp(.45, 1, smooth(.05, .5, top)); d.copy(g.d); b.copy(g.b); o = g.p.clone().sub(a.p).multiplyScalar(R(.55, .95)); cc = g.c; }
+    else { len = lerp(.0045, .022, smooth(.10, .19, y)) * R(.75, 1.25); d.copy(a.n).multiplyScalar(.34).add(new V3(0, -.85, -.42)); b.set(-a.n.x * .5, -.4, -a.n.z * .5); w *= .8; }
     const j = buzz || side > .7 ? .16 : .075; d.x += R(-j, j); d.y += R(-j, j); d.z += R(-j, j); if (rnd() < .010 && !buzz) { d.x += R(-.4, .4); d.z += R(-.3, .3); o = null; }
     L.push({ p: a.p.clone().addScaledVector(a.n, -.0012), n: a.n, d, b, o, len, w: w * Math.sqrt(16000 / count), c: cc * R(.7, 1.15), tw: R(-.6, .6) });
   }
@@ -115,7 +115,7 @@ function shell(h, keep, off) { // головной убор как оболоч�
   for (let i = 0; i < P.count; i++) { const x = h.P[i * 3], y = h.P[i * 3 + 1], z = h.P[i * 3 + 2]; k[i] = keep(x, y, z) ? 1 : 0; const o = off(x, y, z); P.setXYZ(i, x + h.N[i * 3] * o, y + h.N[i * 3 + 1] * o, z + h.N[i * 3 + 2] * o); }
   for (let i = 0; i < id.length; i += 3) if (k[id[i]] && k[id[i + 1]] && k[id[i + 2]]) I.push(id[i], id[i + 1], id[i + 2]); g.setIndex(I); g.computeVertexNormals(); return g;
 }
-function fur(h, keep, off, count, len) { const L = []; let g = count * 14; while (L.length < count && g--) { const a = at(h, R(0, h.nu - 1.01), R(0, h.nv * .72)); if (!keep(a.p.x, a.p.y, a.p.z)) continue; const o = off(a.p.x, a.p.y, a.p.z); L.push({ p: a.p.clone().addScaledVector(a.n, o - .002), n: a.n, d: a.n.clone().add(new V3(R(-.7, .7), R(-.9, .4), R(-.7, .7))), b: new V3(0, -.6, 0), len: len * R(.6, 1.2), w: .0024, c: R(.6, 1.2), tw: R(-1, 1) }); } return strands(L, 3); }
+function fur(h, keep, off, count, len) { const L = []; let g = count * 14; while (L.length < count && g--) { const a = at(h, R(0, h.nu - 1.01), R(0, h.nv * .72)); if (!keep(a.p.x, a.p.y, a.p.z)) continue; const o = off(a.p.x, a.p.y, a.p.z); L.push({ p: a.p.clone().addScaledVector(a.n, o - .002), n: a.n, d: a.n.clone().add(new V3(R(-.7, .7), R(-.2, .9), R(-.7, .7))), b: new V3(0, -.6, 0), len: len * R(.6, 1.2), w: .0024, c: R(.6, 1.2), tw: R(-1, 1) }); } return strands(L, 3); }
 // Кожа: поры и пятнистость в координатах тела, свет мягко проходит сквозь край тени
 export function skinMat(o, sss = [.95, .24, .12], det = 1) {
   const m = new THREE.MeshStandardMaterial({ envMapIntensity: .75, ...o }), u = { uDet: { value: A.t.skin }, uSS: { value: new V3(...sss) }, uDs: { value: det } };
@@ -146,15 +146,23 @@ const brim = p => .150 + clamp(-p.z * .35, -.012, .03) * -1;
 // ————— Гардероб
 export const WARD = {
   top: { name: 'Верх', items: [
-    { id: 'tee', name: 'Футболка с фото', price: 0 }, { id: 'pufR', name: 'Пуховик «Алау»', price: 0 }, { id: 'pufB', name: 'Пуховик чёрный', price: 150 }, { id: 'hood', name: 'Худи «2027»', price: 200 }, { id: 'hoodT', name: 'Худи бирюзовое', price: 250 }, { id: 'chap', name: 'Чапан с орнаментом', price: 600 }] },
-  legs: { name: 'Штаны', items: [{ id: 'jog', name: 'Джоггеры с фото', price: 0 }, { id: 'jean', name: 'Джинсы', price: 0 }, { id: 'camo', name: 'Зимний камуфляж', price: 200 }, { id: 'grey', name: 'Серые спортивные', price: 100 }] },
-  feet: { name: 'Обувь', items: [{ id: 'white', name: 'Белые кроссовки', price: 0 }, { id: 'black', name: 'Чёрные кроссовки', price: 0 }, { id: 'red', name: 'Красные кроссовки', price: 150 }, { id: 'boot', name: 'Кожаные сапоги', price: 200 }, { id: 'felt', name: 'Валенки', price: 250 }] },
-  hair: { name: 'Волосы', items: [{ id: 'photo', name: 'Как на фото', price: 0 }, { id: 'buzz', name: 'Короткий ёжик', price: 0 }, { id: 'long', name: 'Длинные', price: 150 }, { id: 'crest', name: 'Гребень', price: 200 }] },
-  color: { name: 'Цвет волос', items: [{ id: 'dark', name: 'Свой тёмный', price: 0, hex: '#1d1a1b' }, { id: 'brown', name: 'Каштан', price: 0, hex: '#5a3320' }, { id: 'blond', name: 'Светлый', price: 100, hex: '#c9a067' }, { id: 'ice', name: 'Ледяной', price: 150, hex: '#a9c9dc' }, { id: 'fire', name: 'Медный', price: 150, hex: '#a83c16' }] },
-  hat: { name: 'Шапка', items: [{ id: 'none', name: 'Без шапки', price: 0 }, { id: 'bean', name: 'Вязаная', price: 0 }, { id: 'tym', name: 'Тымақ', price: 400 }] },
-  board: { name: 'Ковёр', items: [{ id: 'k0', name: 'Ковёр «Көк»', price: 0, hex: ['#0c6f93', '#f0c45c'] }, { id: 'k1', name: 'Ковёр «Қызыл»', price: 200, hex: ['#94202a', '#f3d9a0'] }, { id: 'k2', name: 'Ковёр «Түн»', price: 350, hex: ['#1c1c33', '#9fe3d6'] }] },
+    { id: 'tee', name: 'Футболка с фото', price: 0, hex: '#a9acb1' }, { id: 'teeB', name: 'Футболка чёрная', price: 0, hex: '#1a1b1f' }, { id: 'teeW', name: 'Футболка белая', price: 0, hex: '#eceef0' }, { id: 'teeT', name: 'Футболка бирюзовая', price: 0, hex: '#1597a0' }, { id: 'teeR', name: 'Футболка бордо', price: 0, hex: '#7a1f2b' }, { id: 'hood', name: 'Худи серое «2027»', price: 0, hex: '#9ba0a6' }, { id: 'hoodB', name: 'Худи чёрное', price: 0, hex: '#202226' }, { id: 'hoodG', name: 'Худи хаки', price: 0, hex: '#5a6144' }, { id: 'pufR', name: 'Пуховик «Алау»', price: 0, hex: '#c92a1c' }, { id: 'pufB', name: 'Пуховик чёрный', price: 0, hex: '#15181d' }, { id: 'palB', name: 'Пальто чёрное', price: 0, hex: '#1c1d21' }, { id: 'hoodT', name: 'Худи бирюзовое', price: 150, hex: '#18a3a8' }, { id: 'pufW', name: 'Пуховик белый', price: 200, hex: '#e3e7ea' }, { id: 'pufG', name: 'Пуховик «Алтын»', price: 300, hex: '#b9862c' }, { id: 'palC', name: 'Пальто песочное', price: 250, hex: '#a98a63' }, { id: 'chap', name: 'Чапан с орнаментом', price: 600, hex: '#123f73' }] },
+  legs: { name: 'Штаны', items: [
+    { id: 'jog', name: 'Джоггеры с фото', price: 0, hex: '#292b31' }, { id: 'grey', name: 'Серые спортивные', price: 0, hex: '#6d7178' }, { id: 'jean', name: 'Джинсы синие', price: 0, hex: '#3c5f93' }, { id: 'jeanB', name: 'Джинсы чёрные', price: 0, hex: '#2b2d33' }, { id: 'khaki', name: 'Карго хаки', price: 0, hex: '#565b40' }, { id: 'beige', name: 'Чинос бежевые', price: 0, hex: '#a48f6d' }, { id: 'navy', name: 'Спортивные синие', price: 100, hex: '#1d2d52' }, { id: 'wine', name: 'Спортивные бордо', price: 150, hex: '#6a1c28' }, { id: 'camo', name: 'Зимний камуфляж', price: 200, hex: '#b9c2c9' }] },
+  feet: { name: 'Обувь', items: [
+    { id: 'white', name: 'Белые кроссовки', price: 0, hex: '#e9ebee' }, { id: 'black', name: 'Чёрные кроссовки', price: 0, hex: '#16171a' }, { id: 'red', name: 'Красные кроссовки', price: 0, hex: '#c3201b' }, { id: 'blue', name: 'Синие кроссовки', price: 0, hex: '#1f4fa8' }, { id: 'gray', name: 'Серые кроссовки', price: 0, hex: '#7b8088' }, { id: 'boot', name: 'Кожаные сапоги', price: 0, hex: '#4b2716' }, { id: 'bootB', name: 'Чёрные сапоги', price: 150, hex: '#17171a' }, { id: 'felt', name: 'Валенки', price: 200, hex: '#8b8680' }, { id: 'gold', name: 'Золотые кроссовки', price: 400, hex: '#d9a53a' }] },
+  hair: { name: 'Волосы', items: [
+    { id: 'photo', name: 'Как на фото', price: 0 }, { id: 'crop', name: 'Короткая стрижка', price: 0 }, { id: 'buzz', name: 'Короткий ёжик', price: 0 }, { id: 'fringe', name: 'Чёлка вперёд', price: 0 }, { id: 'long', name: 'Длинные', price: 150 }, { id: 'crest', name: 'Гребень', price: 200 }] },
+  color: { name: 'Цвет волос', items: [
+    { id: 'dark', name: 'Свой тёмный', price: 0, hex: '#1d1a1b' }, { id: 'black', name: 'Чёрный', price: 0, hex: '#0b0b0e' }, { id: 'brown', name: 'Каштан', price: 0, hex: '#5a3320' }, { id: 'ash', name: 'Пепельный', price: 0, hex: '#77736e' }, { id: 'blond', name: 'Светлый', price: 0, hex: '#c9a067' }, { id: 'ice', name: 'Ледяной', price: 150, hex: '#a9c9dc' }, { id: 'fire', name: 'Медный', price: 150, hex: '#a83c16' }, { id: 'teal', name: 'Бирюзовый', price: 200, hex: '#1597a0' }] },
+  hat: { name: 'Шапка', items: [
+    { id: 'none', name: 'Без шапки', price: 0 }, { id: 'bean', name: 'Бирюзовая', price: 0, hex: '#18a3a8' }, { id: 'beanB', name: 'Чёрная', price: 0, hex: '#1b1c20' }, { id: 'beanR', name: 'Красная', price: 0, hex: '#b3261c' }, { id: 'ush', name: 'Ушанка', price: 0, hex: '#4a4038' }, { id: 'tym', name: 'Тымақ синий', price: 300, hex: '#123f73' }, { id: 'tymR', name: 'Тымақ красный', price: 400, hex: '#8a1f22' }] },
+  acc: { name: 'Аксессуары', items: [
+    { id: 'none', name: 'Без аксессуаров', price: 0 }, { id: 'glass', name: 'Очки', price: 0, hex: '#2a2c30' }, { id: 'shade', name: 'Тёмные очки', price: 0, hex: '#0c0d10' }, { id: 'snoodB', name: 'Снуд синий', price: 0, hex: '#1f4fa8' }, { id: 'snoodR', name: 'Снуд красный', price: 0, hex: '#b3261c' }, { id: 'phones', name: 'Наушники', price: 150, hex: '#e9ebee' }, { id: 'gold', name: 'Золотые очки', price: 250, hex: '#d9a53a' }] },
+  board: { name: 'Ковёр', items: [
+    { id: 'k0', name: 'Ковёр «Көк»', price: 0, hex: ['#0c6f93', '#f0c45c'] }, { id: 'k3', name: 'Ковёр «Жасыл»', price: 0, hex: ['#1f6b45', '#f3e3b0'] }, { id: 'k4', name: 'Ковёр «Күн»', price: 0, hex: ['#c9731a', '#fff0c4'] }, { id: 'k1', name: 'Ковёр «Қызыл»', price: 200, hex: ['#94202a', '#f3d9a0'] }, { id: 'k2', name: 'Ковёр «Түн»', price: 350, hex: ['#1c1c33', '#9fe3d6'] }] },
 };
-export const DEFAULT = { top: 'tee', legs: 'jog', feet: 'white', hair: 'photo', color: 'dark', hat: 'none', board: 'k0' };
+export const DEFAULT = { top: 'tee', legs: 'jog', feet: 'white', hair: 'photo', color: 'dark', hat: 'none', acc: 'none', board: 'k0' };
 
 // Четыре разных зомби: лицо, глаза, одежда, фигура, походка
 const ZV = [{ h: 'z1', eye: 'eyeW', glow: .55, top: 'coat', c: 0x9aa0a0, s: [.93, 1.0, .93], hair: 0x0b0b0d, gait: 0 }, { h: 'z2', eye: 'eyeY', glow: 1.1, top: 'hoodie', c: 0x4a5a70, s: [.90, 1.10, .90], gait: 1 }, { h: 'z3', eye: 'eyeW', glow: .5, top: 'puffer', c: 0x8c6a2c, s: [1.20, .97, 1.24], gait: 2 }, { h: 'z2', eye: 'eyeR', glow: 1.8, top: 'coat', c: 0x6d3030, s: [1.02, 1.03, 1.0], hair: 0x6d6a60, gait: 3 }]; let zi = 0;
@@ -167,7 +175,7 @@ export class Human {
     const a = new V3(...A.rig.a), N = new V3(...A.rig.N), z = new V3(0, 0, 1); this.ax = [];
     for (const s of [1, -1]) { const l = a.clone(), n = N.clone(); l.x *= s; n.x *= s; this.ax.push({ el: l.clone().cross(z).normalize(), fi: l.clone().cross(n).normalize(), l }); }
     const old = kind !== 'hero', t = A.t, vr = this.vr = kind === 'walker' ? ZV[zi++ % ZV.length] : { h: 'old', eye: 'eyeR', glow: 2.2 }, hd = old ? A.h[vr.h] : A.hero; this.hd = hd;
-    this.head = new THREE.Group(); this.head.position.set(0, 1.492 - j[4][1], .008 - j[4][2]); b[4].add(this.head);
+    this.head = new THREE.Group(); this.head.position.set(0, 1.492 - j[4][1], .008 - j[4][2]); this.head.scale.setScalar(1.10); b[4].add(this.head);
     const tone = new THREE.Color().setRGB(...hd.tone, THREE.SRGBColorSpace), sk = old ? [.30, .34, .12] : undefined;
     const face = skinMat({ map: hd.map, bumpMap: hd.bmp, bumpScale: old ? 5 : 1.5, roughnessMap: hd.bmp, roughness: old ? .95 : .86, vertexColors: true }, sk, old ? 1.6 : 1);
     this.mSkin = skinMat({ color: tone, vertexColors: true, bumpMap: t.skin, bumpScale: .02, roughness: old ? .7 : .53 }, sk, old ? 2 : 1);
@@ -190,22 +198,24 @@ export class Human {
   armHair() { // тонкие волоски на предплечьях
     const j = A.rig.j; for (const [k, n, b] of [['hl', 'handL', 6], ['hr', 'handR', 11]]) {
       const g = A.g[n], P = g.attributes.position, Nn = g.attributes.normal, SI = g.attributes.skinIndex, L = [], o = new V3(...j[b]); let c = 9000;
-      while (L.length < 300 * this.q && c--) { const i = rnd() * P.count | 0, p = new V3().fromBufferAttribute(P, i), nn = new V3().fromBufferAttribute(Nn, i); if (SI.getX(i) !== b || nn.z < -.2 && rnd() > .3) continue; const l = this.ax[b === 6 ? 0 : 1].l; L.push({ p: p.sub(o), n: nn, d: nn.clone().multiplyScalar(.35).add(l).add(new V3(R(-.3, .3), R(-.3, .3), R(-.3, .3))), b: nn.clone().multiplyScalar(-.3), len: R(.006, .012), w: .00012, c: R(.4, .9), tw: R(-1, 1) }); }
+      while (L.length < 170 * this.q && c--) { const i = rnd() * P.count | 0, p = new V3().fromBufferAttribute(P, i), nn = new V3().fromBufferAttribute(Nn, i); if (SI.getX(i) !== b || nn.z < -.2 && rnd() > .3) continue; const l = this.ax[b === 6 ? 0 : 1].l; L.push({ p: p.sub(o), n: nn, d: nn.clone().multiplyScalar(.35).add(l).add(new V3(R(-.3, .3), R(-.3, .3), R(-.3, .3))), b: nn.clone().multiplyScalar(-.3), len: R(.006, .012), w: .00012, c: R(.4, .9), tw: R(-1, 1) }); }
       const m = this.add(k + 'hair', new THREE.Mesh(strands(L, 3), hairMat(0x5a4030)), this.b[b]); m.castShadow = false;
     }
   }
   dress(o) {
     const t = A.t, g = A.g, P = this.parts; this.outfit = { ...o };
     const cloth = (c, map, bump, x = {}) => M({ vertexColors: true, color: c, map, bumpMap: bump, bumpScale: .9, vertexColors: true, roughness: .95, envMapIntensity: .5, ...x });
-    const top = { tee: ['tee', cloth(0xb4b7bc, t.heather, t.knit)], pufR: ['puffer', M({ vertexColors: true, color: 0xc92a1c, bumpMap: t.nylon, bumpScale: 1.5, roughness: .42, sheen: .5, sheenRoughness: .4, sheenColor: 0xff8866 }, 1)], pufB: ['puffer', M({ vertexColors: true, color: 0x15181d, bumpMap: t.nylon, bumpScale: 1.5, roughness: .32, clearcoat: .35, clearcoatRoughness: .4 }, 1)], hood: ['hoodie', cloth(0x9ba0a6, t.heather, t.knit)], hoodT: ['hoodie', cloth(0x18a3a8, t.heather, t.knit)], chap: ['coat', cloth(0xffffff, t.chapan, t.twill, { roughness: .6 })] }[o.top];
+    const hx = (k, id) => (WARD[k].items.find(i => i.id === id) || WARD[k].items[0]).hex, tk = o.top.slice(0, 3), c = hx('top', o.top), puf = x => M({ vertexColors: true, color: c, bumpMap: t.nylon, bumpScale: 1.5, roughness: .40, ...x }, 1);
+    const top = tk === 'tee' ? ['tee', cloth(o.top === 'tee' ? 0xb4b7bc : c, t.heather, t.knit)] : tk === 'puf' ? ['puffer', puf(o.top === 'pufB' ? { roughness: .32, clearcoat: .35, clearcoatRoughness: .4 } : { sheen: .4, sheenRoughness: .4, sheenColor: 0xffffff })] : tk === 'hoo' ? ['hoodie', cloth(c, t.heather, t.knit)] : ['coat', o.top === 'chap' ? cloth(0xffffff, t.chapan, t.twill, { roughness: .6 }) : cloth(c, t.felt, t.twill)];
+    const dark = ['teeB', 'teeT', 'teeR', 'hoodB', 'hoodG', 'hoodT'].includes(o.top), pr = tk === 'tee' ? (o.top === 'tee' ? t.print : dark ? t.printW : t.printA) : dark ? t.print2W : t.print2;
     this.skin('top', g[top[0]], top[1]); this.del('print');
     this.arms(top[0] !== 'tee');
-    if (g[top[0] + '_print']) { const m = this.skin('print', g[top[0] + '_print'], M({ vertexColors: true, map: top[0] === 'tee' ? t.print : t.print2, transparent: true, roughness: .8, polygonOffset: true, polygonOffsetFactor: -2 })); m.castShadow = false; }
-    this.skin('legs', g.pants, { jog: cloth(0x15161a, t.heather, t.knit), jean: cloth(0x3c5f93, t.denim, t.twill), camo: cloth(0xffffff, t.camo, t.twill), grey: cloth(0x6d7178, t.heather, t.knit) }[o.legs]);
-    const boot = o.feet === 'boot' || o.feet === 'felt';
-    this.skin('feet', boot ? g.boot : g.sneak, { white: M({ vertexColors: true, color: 0xe9ebee, bumpMap: t.nylon, bumpScale: 1, roughness: .5 }), black: M({ vertexColors: true, color: 0x16171a, bumpMap: t.nylon, bumpScale: 1, roughness: .5 }), red: M({ vertexColors: true, color: 0xc3201b, bumpMap: t.nylon, bumpScale: 1, roughness: .45 }), boot: M({ vertexColors: true, color: 0x4b2716, bumpMap: t.skin, bumpScale: 2, roughness: .36, clearcoat: .3 }, 1), felt: cloth(0x8b8680, t.felt, t.felt) }[o.feet]);
+    if (g[top[0] + '_print']) { const m = this.skin('print', g[top[0] + '_print'], M({ vertexColors: true, map: pr, transparent: true, roughness: .8, polygonOffset: true, polygonOffsetFactor: -2 })); m.castShadow = false; }
+    this.skin('legs', g.pants, o.legs === 'camo' ? cloth(0xffffff, t.camo, t.twill) : /jean/.test(o.legs) ? cloth(hx('legs', o.legs), t.denim, t.twill) : /khaki|beige/.test(o.legs) ? cloth(hx('legs', o.legs), t.felt, t.twill) : cloth(hx('legs', o.legs), t.heather, t.knit));
+    const boot = /boot|felt/.test(o.feet);
+    this.skin('feet', boot ? g.boot : g.sneak, /boot/.test(o.feet) ? M({ vertexColors: true, color: hx('feet', o.feet), bumpMap: t.skin, bumpScale: 2, roughness: .36, clearcoat: .3 }, 1) : o.feet === 'felt' ? cloth(0x8b8680, t.felt, t.felt) : M({ vertexColors: true, color: hx('feet', o.feet), bumpMap: t.nylon, bumpScale: 1, roughness: o.feet === 'gold' ? .28 : .5, metalness: o.feet === 'gold' ? .8 : 0 }));
     this.skin('sole', g.sole, M({ vertexColors: true, color: boot ? 0x1a1512 : o.feet === 'black' ? 0xdddddd : 0xf4f4f2, roughness: .8 }));
-    this.hair(o);
+    this.hair(o); this.acc(o.acc || 'none');
   }
   hair(o) {
     const key = [o.hair, o.hat].join(), hex = WARD.color.items.find(i => i.id === o.color).hex, off = (x, y, z) => .011 + .004 * smooth(.16, .23, y);
@@ -214,10 +224,24 @@ export class Human {
     const n = o.hair === 'buzz' ? 22000 : o.hair === 'long' ? 14000 : 22000, hat = o.hat !== 'none';
     const h = this.add('hair', new THREE.Mesh(hairGeo(hat && o.hair !== 'long' ? 'photo' : o.hair, n * this.q | 0, hat ? p => brim(p) + .004 : null), this.mHair), this.head); h.own = 1;
     for (const k of ['hat', 'hatb', 'hatf', 'hatp']) this.del(k); if (!hat) return;
-    const keep = (x, y, z) => y > brim({ x, y, z }), tm = o.hat === 'tym', flap = (x, y, z) => y > brim({ x, y, z }) - .012 && y < brim({ x, y, z }) + .034 || (tm && z < .012 && y > .035 && y < .16 && (Math.abs(x) > .045 || z < -.05));
+    const keep = (x, y, z) => y > brim({ x, y, z }), tm = /tym|ush/.test(o.hat), ush = o.hat === 'ush', hc = WARD.hat.items.find(i => i.id === o.hat).hex, flap = (x, y, z) => y > brim({ x, y, z }) - .012 && y < brim({ x, y, z }) + .034 || (tm && z < .012 && y > .035 && y < .16 && (Math.abs(x) > .045 || z < -.05));
     const put = (k, g, m) => { const s = this.add(k, new THREE.Mesh(g, m), this.head); s.own = 1; };
-    if (tm) { const o2 = () => .019; put('hat', shell(this.hd, keep, (x, y) => .013 + .03 * smooth(.19, .237, y)), M({ map: A.t.chapan, roughness: .55 })); put('hatb', shell(this.hd, flap, o2), M({ color: 0x3a2417, roughness: .95 })); put('hatf', fur(this.hd, flap, o2, 7000 * this.q | 0, .022), hairMat(0x7a4f30)); }
-    else { const k = M({ color: 0x18a3a8, bumpMap: A.t.knit, bumpScale: 9, roughness: 1 }); put('hat', shell(this.hd, keep, off), k); put('hatb', shell(this.hd, (x, y, z) => y > brim({ x, y, z }) - .006 && y < brim({ x, y, z }) + .032, () => .0165), k); const L = []; for (let i = 0; i < 900; i++) { const d = new V3(R(-1, 1), R(-1, 1), R(-1, 1)).normalize(); L.push({ p: new V3(0, .262, -.01).addScaledVector(d, .008), n: d, d: d.clone(), b: new V3(), len: .022, w: .0025, c: R(.8, 1.2), tw: 0 }); } put('hatp', strands(L, 2), hairMat(0xf0f2f4)); }
+    if (tm) { const o2 = () => .019; put('hat', shell(this.hd, keep, (x, y) => .013 + .03 * smooth(.19, .237, y)), ush ? M({ color: 0x4a4038, bumpMap: A.t.felt, bumpScale: 3, roughness: .95 }) : o.hat === 'tymR' ? M({ color: 0x8a1f22, bumpMap: A.t.twill, bumpScale: 2, roughness: .6 }) : M({ map: A.t.chapan, roughness: .55 })); put('hatb', shell(this.hd, flap, o2), M({ color: 0x3a2417, roughness: .95 })); put('hatf', fur(this.hd, flap, o2, 7000 * this.q | 0, .022), hairMat(ush ? 0x6d655c : 0x7a4f30)); }
+    else { const k = M({ color: hc, bumpMap: A.t.knit, bumpScale: 9, roughness: 1 }); put('hat', shell(this.hd, keep, off), k); put('hatb', shell(this.hd, (x, y, z) => y > brim({ x, y, z }) - .006 && y < brim({ x, y, z }) + .032, () => .0165), k); const L = []; for (let i = 0; i < 900; i++) { const d = new V3(R(-1, 1), R(-1, 1), R(-1, 1)).normalize(); L.push({ p: new V3(0, .262, -.01).addScaledVector(d, .008), n: d, d: d.clone(), b: new V3(), len: .022, w: .0025, c: R(.8, 1.2), tw: 0 }); } put('hatp', strands(L, 2), hairMat(0xf0f2f4)); }
+  }
+  acc(id) { // очки, снуд, наушники
+    if (this.accId === id) return; this.accId = id; this.del('acc'); this.del('snood'); const h = this.hd;
+    if (/glass|shade|gold/.test(id)) {
+      const g = new THREE.Group(), fm = id === 'gold' ? M({ color: 0xd9a53a, metalness: 1, roughness: .25 }) : M({ color: 0x15161a, roughness: .3 }), lm = new THREE.MeshPhysicalMaterial({ color: id === 'glass' ? 0xffffff : id === 'gold' ? 0x3a2410 : 0x050608, roughness: .04, metalness: .1, transparent: true, opacity: id === 'glass' ? .10 : .86, clearcoat: 1, depthWrite: false }), put = (ge, m) => { const q = new THREE.Mesh(ge, m); q.castShadow = m === fm; g.add(q); return q; }, r = id === 'gold' ? .0011 : .0019, z0 = Math.max(h.eyeL[2], h.eyeR[2]) + .017, y0 = (h.eyeL[1] + h.eyeR[1]) / 2 - .003;
+      for (const e of [h.eyeL, h.eyeR]) { const s = Math.sign(e[0]), P = [], S = new THREE.Shape(); for (let i = 0; i < 40; i++) { const a = i / 40 * 6.283, c = Math.cos(a), n = Math.sin(a), k = .5, x = Math.sign(c) * Math.abs(c) ** k * .0245 * (1 - .06 * n * -1), y = Math.sign(n) * Math.abs(n) ** k * .0175 * (id === 'shade' && n < 0 ? 1.1 : 1); P.push(new V3(e[0] * 1.03 + x, y0 + y, z0 - Math.abs(e[0] + x) ** 2 * 1.6)); i ? S.lineTo(x, y) : S.moveTo(x, y); }
+        put(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P, true), 60, r, 6, true), fm); const L = new THREE.ShapeGeometry(S), q = L.attributes.position; for (let i = 0; i < q.count; i++) { const x = q.getX(i) + e[0] * 1.03; q.setXYZ(i, x, q.getY(i) + y0, z0 - x * x * 1.6); } L.computeVertexNormals(); put(L, lm);
+        const x1 = s * (Math.abs(e[0]) * 1.03 + .0245); put(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new V3(x1, y0 + .008, z0 - x1 * x1 * 1.6), new V3(s * .0745, y0 + .008, z0 - .034), new V3(s * .0790, y0 + .006, .002), new V3(s * .0770, y0 - .004, -.020)]), 20, r * 1.15, 6), fm); }
+      const a = Math.abs(h.eyeL[0]) * 1.03 - .0245; put(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([new V3(-a, y0 + .004, z0), new V3(0, y0 + .008, z0 + .002), new V3(a, y0 + .004, z0)]), 10, r, 6), fm); this.parts.acc = g; this.head.add(g);
+    } else if (id === 'phones') {
+      const g = new THREE.Group(), w = M({ color: 0xe9ebee, roughness: .35 }), k = M({ color: 0x1a1b1e, roughness: .8 }), P = []; for (let i = 0; i <= 24; i++) { const a = i / 24 * Math.PI; P.push(new V3(Math.cos(a) * .092, .112 + Math.sin(a) * .152, -.018)); } g.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(P), 40, .0062, 8), w)); for (const s of [-1, 1]) { const c = new THREE.Mesh(new THREE.CylinderGeometry(.033, .036, .020, 28).rotateZ(Math.PI / 2), w), u = new THREE.Mesh(new THREE.TorusGeometry(.026, .010, 10, 28).rotateY(Math.PI / 2), k); c.position.set(s * .100, .100, -.016); u.position.set(s * .087, .100, -.016); g.add(c, u); } g.traverse(m => m.castShadow = true); this.parts.acc = g; this.head.add(g);
+    } else if (/snood/.test(id)) {
+      const g = new THREE.TorusGeometry(1, .40, 18, 72).rotateX(Math.PI / 2), p = g.attributes.position; for (let i = 0; i < p.count; i++) { const x = p.getX(i), y = p.getY(i), z = p.getZ(i), a = Math.atan2(x, z), f = 1 + .05 * Math.sin(a * 5 + y * 9) + .03 * Math.sin(a * 11 - y * 14); p.setXYZ(i, x * .079 * f, y * .078 * f - .012 * Math.max(0, z) - .006 * Math.sin(a * 3), z * .077 * f); } g.computeVertexNormals(); const u = g.attributes.uv; for (let i = 0; i < u.count; i++) u.setXY(i, u.getX(i) * 5, u.getY(i) * 2); const J = A.rig.j[3], m = new THREE.Mesh(g, M({ color: WARD.acc.items.find(i => i.id === id).hex, bumpMap: A.t.knit, bumpScale: 9, roughness: 1 })); m.position.set(-J[0], 1.462 - J[1], -.014 - J[2]); this.add('snood', m, this.b[3]);
+    }
   }
   dressOld() {
     const t = A.t, v = this.vr, z = this.kind === 'walker', rag = (c, x = {}) => M({ color: c, map: t.rag, alphaTest: .5, side: 2, vertexColors: true, bumpMap: t.felt, bumpScale: 4, roughness: .97, ...x });
